@@ -1,0 +1,35 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum TaskStatus {
+  Todo
+  InProgress
+  Complete
+}
+
+model Task {
+  id               Int               @id @default(autoincrement())
+  title            String
+  description      String
+  due_date         String
+  topic_id         Int
+  status           TaskStatus        @default(Todo)
+  is_archived      Boolean           @default(false)
+}
+
+model Topic {
+  id               Int               @id @default(autoincrement())
+  name             String            @unique
+  is_deleted       Boolean           @default(false)
+}
