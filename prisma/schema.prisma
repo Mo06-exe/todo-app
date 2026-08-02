@@ -12,19 +12,14 @@ datasource db {
   provider = "sqlite"
 }
 
-enum TaskStatus {
-  Todo
-  InProgress
-  Complete
-}
-
 model Task {
   id               Int               @id @default(autoincrement())
   title            String
   description      String
   due_date         String
   topic_id         Int
-  status           TaskStatus        @default(Todo)
+  topic            Topic             @relation(fields: [topic_id], references: [id])
+  status           String            @default("Todo")
   is_archived      Boolean           @default(false)
 }
 
@@ -32,4 +27,5 @@ model Topic {
   id               Int               @id @default(autoincrement())
   name             String            @unique
   is_deleted       Boolean           @default(false)
+  tasks            Task[]
 }
