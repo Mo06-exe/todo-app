@@ -5,9 +5,11 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
     const sortBy = searchParams.get('sortBy'); 
     const order = searchParams.get('order');
+    const archived = searchParams.get('archived') === 'true';
+
     const tasks = await prisma.task.findMany({
         where: {
-            is_archived: false,
+            is_archived: archived,
         },
         include: {
             topic: true,
