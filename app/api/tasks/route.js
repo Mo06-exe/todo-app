@@ -2,6 +2,9 @@ import { prisma } from '../../../lib/prisma';
 
 export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const sortBy = searchParams.get('sortBy'); 
+    const order = searchParams.get('order');
     const tasks = await prisma.task.findMany({
         where: {
             is_archived: false,
@@ -9,6 +12,15 @@ export async function GET(request) {
         include: {
             topic: true,
         },
+        orderBy: (() => {
+          if (sortBy === 'topic') {
+            return { topic: { name: order === 'desc' ? 'desc' : 'asc' } };
+          }
+          if (sortBy) {
+            return { [sortBy]: order === 'desc' ? 'desc' : 'asc' };
+          }
+          return { id: 'asc' };
+        })(),
     });
     return new Response(JSON.stringify(tasks), { status: 200 });
   } catch (error) {

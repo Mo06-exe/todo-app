@@ -2,10 +2,16 @@ import { prisma } from '../../../lib/prisma';
 
 export async function GET(request) {
   try {
+    const { searchParams } = new URL(request.url);
+    const sortBy = searchParams.get('sortBy'); 
+    const order = searchParams.get('order');
     const topics = await prisma.topic.findMany({
         where: {
             is_deleted: false,
         },
+        orderBy: {
+            ...(sortBy ? { [sortBy]: order === 'desc' ? 'desc' : 'asc' } : {}),
+      },
     });
     return new Response(JSON.stringify(topics), { status: 200 });
   } catch (error) {

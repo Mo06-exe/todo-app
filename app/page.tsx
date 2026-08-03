@@ -15,8 +15,10 @@ export default function Home() {
   const [editTopic, setEditTopic] = useState('');
   const [editCustomTopic, setEditCustomTopic] = useState('');
 
+  const [sortBy, setSortBy] = useState('id');
+  const [order, setOrder] = useState('asc');
+
   useEffect(() => {
-    // fetch here
     fetch('/api/topics')
       .then((response) => response.json())
       .then((data) => setTopics(data))
@@ -24,12 +26,12 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    // fetch here
-    fetch('/api/tasks')
+    const params = new URLSearchParams({ sortBy, order });
+    fetch(`/api/tasks?${params.toString()}`)
       .then((response) => response.json())
       .then((data) => setTasks(data))
       .catch((error) => console.error(error));
-  }, []);
+  }, [sortBy, order]);
 
   const selectTask = (task) => {
     setSelectedTask(task);
@@ -40,33 +42,27 @@ export default function Home() {
     setEditCustomTopic('');
   };
 
-  // return (
-  //   <div>
-  //     {topics.length > 0 ? (
-  //       <ul>
-  //         {topics.map((topic) => (
-  //           // render each topic as a list item
-  //           <li key={topic.id}>{topic.name}</li>
-  //         ))}
-  //       </ul>
-  //     ) : (
-  //       <p>Topics are not available yet.</p>
-  //     )}
-  //   </div>
-  // );
-
   
-
   return (
     <div>
-     {/* <select>
-        <option value="">Select Topic</option>
-        {tasks.map((task) => (
-          <option key={task.id} value={task.topic?.id || ''}>
-            {task.topic?.name || 'No Topic'}
-          </option>
-        ))}
-      </select> */}
+      <div style={{ marginBottom: '16px', display: 'flex', gap: '12px', alignItems: 'center' }}>
+        <label>
+          Sort by:
+          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} style={{ marginLeft: '8px' }}>
+            <option value="topic">Topic</option>
+            <option value="status">Status</option>
+            <option value="due_date">Due Date</option>
+          </select>
+        </label>
+        <label>
+          Order:
+          <select value={order} onChange={(e) => setOrder(e.target.value)} style={{ marginLeft: '8px' }}>
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+        </label>
+      </div>
+
       {tasks.length > 0 ? (
         <ul>
           {tasks.map((task) => (
