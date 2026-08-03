@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Todo App
 
-## Getting Started
+A local todo application built with Next.js and SQLite for COMS3011A Lab 1. Runs entirely on the user's machine. No deployment, no accounts, single user.
 
-First, run the development server:
+## Requirements
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js v25.2.1 (or compatible)
+- npm
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Running It
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+2. **Create a `.env` file** in the project root (gitignored, not included in the repository) with:
+   ```
+   DATABASE_URL="file:./dev.db"
+   ```
 
-## Learn More
+3. **Generate the Prisma Client.** Required because the generated client output folder (`app/generated/prisma`) is not committed:
+   ```bash
+   npx prisma generate
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+4. **Apply database migrations.** `dev.db` is committed with the schema already applied, but this step ensures the database is fully up to date:
+   ```bash
+   npx prisma migrate deploy
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. **Run the app**
+   ```bash
+   npm run dev
+   ```
+   Available at `http://localhost:3000`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Running the tests
 
-## Deploy on Vercel
+Tests run against a separate, throwaway SQLite database (`test.db`), not the main `dev.db`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **One-time: create and migrate the test database:**
+   ```bash
+   # PowerShell:
+   $env:DATABASE_URL="file:./test.db"; npx prisma migrate deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+   # macOS/Linux:
+   DATABASE_URL="file:./test.db" npx prisma migrate deploy
+   ```
+
+2. **Run the tests:**
+   ```bash
+   npm run test
+   ```
+   Runs the full Vitest suite (`tests/tasks.test.js`), covering task creation/persistence, archiving, and overdue-flagging logic.
+
+## Documentation
+
+- [Third-Party Code](./docs/THIRD_PARTY_CODE.md)
+- [Database Design](./docs/DATABASE_DESIGN.md)
+
+## AI Usage
+
+This repository makes use of AI code generation using the following tools: Claude-Web[Claude Sonnet 5], GitHub Copilot[auto@1.0].
+
+This repository makes use of AI in-line editing using the following tools: GitHub Copilot[auto@1.0].
+
+This repository does not use AI code review.
+
+### Summary of use
+
+- **Claude-Web[Claude Sonnet 5]** - Used throughout development in a conversational/tutoring format: planning the database schema, working through Next.js App Router and Prisma concepts, debugging (e.g. the driver adapter setup, relative import paths, sorting by a relation field), and direct code generation for the merged task UI (create/edit/archive/sort, overdue display) based on visual designs I supplied. Full transcripts are included as part of this submission.
+- **GitHub Copilot[auto@1.0]** - Used for smaller inline fixes and generation: correcting the fixed status values, fixing a directory-mismatch error, fixing the `orderBy` sorting error (including sorting by topic name), and generating part of the click-to-edit frontend interaction.
