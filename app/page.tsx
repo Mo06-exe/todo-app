@@ -3,8 +3,17 @@ import { useState, useEffect } from 'react';
 
 export default function Home() {
   const [topics, setTopics] = useState([]);
-  const [selectedTopic, setSelectedTopic] = useState('');
-  const [customTopic, setCustomTopic] = useState('');
+  const [tasks, setTasks] = useState([]);
+
+  const [newTopic, setNewTopic] = useState('');
+  const [newCustomTopic, setNewCustomTopic] = useState('');
+
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDescription, setEditDescription] = useState('');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editTopic, setEditTopic] = useState('');
+  const [editCustomTopic, setEditCustomTopic] = useState('');
 
   useEffect(() => {
     // fetch here
@@ -14,8 +23,6 @@ export default function Home() {
       .catch((error) => console.error(error));
   }, []);
 
-  const [tasks, setTasks] = useState([]);
-
   useEffect(() => {
     // fetch here
     fetch('/api/tasks')
@@ -23,6 +30,15 @@ export default function Home() {
       .then((data) => setTasks(data))
       .catch((error) => console.error(error));
   }, []);
+
+  const selectTask = (task) => {
+    setSelectedTask(task);
+    setEditTitle(task.title || '');
+    setEditDescription(task.description || '');
+    setEditDueDate(task.due_date || '');
+    setEditTopic(task.topic?.id?.toString() || '');
+    setEditCustomTopic('');
+  };
 
   // return (
   //   <div>
@@ -54,8 +70,23 @@ export default function Home() {
       {tasks.length > 0 ? (
         <ul>
           {tasks.map((task) => (
-            // render each task as a list item
-            <li key={task.id}>{task.title} {task.topic?.name || 'No Topic'}</li>
+            <li key={task.id}>
+              <button
+                type="button"
+                onClick={() => selectTask(task)}
+                style={{
+                  cursor: 'pointer',
+                  background: selectedTask?.id === task.id ? '#eef6ff' : 'transparent',
+                  border: '1px solid #ddd',
+                  borderRadius: '4px',
+                  padding: '8px',
+                  width: '100%',
+                  textAlign: 'left',
+                }}
+              >
+                <strong>{task.title}</strong> — {task.topic?.name || 'No Topic'}
+              </button>
+            </li>
           ))}
         </ul>
       ) : (
@@ -105,11 +136,11 @@ export default function Home() {
         <input type="date" name="due_date" required />
         <select
           name="topic_id"
-          value={selectedTopic}
+          value={newTopic}
           onChange={(e) => {
-            setSelectedTopic(e.target.value);
+            setNewTopic(e.target.value);
             if (e.target.value !== 'custom') {
-              setCustomTopic('');
+              setNewCustomTopic('');
             }
           }}
           required
@@ -122,19 +153,117 @@ export default function Home() {
           ))}
           <option value="custom">Create new topic</option>
         </select>
-        {selectedTopic === 'custom' ? (
+        {newTopic === 'custom' ? (
           <input
             type="text"
             name="topic_name"
             placeholder="New topic name"
-            value={customTopic}
-            onChange={(e) => setCustomTopic(e.target.value)}
+            value={newCustomTopic}
+            onChange={(e) => setNewCustomTopic(e.target.value)}
             required
           />
         ) : null}
         <button type="submit">Add Task</button>
       </form>
       }
+
+      <h2>Edit Selected Task</h2>
+      {selectedTask ? (
+        <form onSubmit={async (e) => {
+          e.preventDefault();
+          const formData = new FormData(e.target);
+          const title = formData.get('title');
+          const description = formData.get('description');
+          const due_date = formData.get('due_date');
+          const topicIdValue = formData.get('topic_id');
+          const topic_name = formData.get('topic_name');
+
+          const body = {
+            title,
+            description,
+            due_date,
+            topic_id: topicIdValue === 'custom' ? null : Number(topicIdValue),
+            topic_name: topicIdValue === 'custom' ? topic_name : null,
+          };
+
+          const response = await fetch(`/api/tasks/${selectedTask.id}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+          });
+
+          if (response.ok) {
+            const updatedTask = await response.json();
+            setTasks(tasks.map((task) => (task.id === updatedTask.id ? updatedTask : task)));
+            setSelectedTask(updatedTask);
+            setEditTitle(updatedTask.title || '');
+            setEditDescription(updatedTask.description || '');
+            setEditDueDate(updatedTask.due_date || '');
+            setEditTopic(updatedTask.topic?.id?.toString() || '');
+            setEditCustomTopic('');
+          } else {
+            console.error('Failed to update task');
+          }
+        }}>
+          <input
+            type="text"
+            name="title"
+            placeholder="Title"
+            value={editTitle}
+            onChange={(e) => setEditTitle(e.target.value)}
+            required
+          />
+          <input
+            type="text"
+            name="description"
+            placeholder="Description"
+            value={editDescription}
+            onChange={(e) => setEditDescription(e.target.value)}
+            required
+          />
+          <input
+            type="date"
+            name="due_date"
+            value={editDueDate}
+            onChange={(e) => setEditDueDate(e.target.value)}
+            required
+          />
+          <select
+            name="topic_id"
+            value={editTopic}
+            onChange={(e) => {
+              setEditTopic(e.target.value);
+              if (e.target.value !== 'custom') {
+                setEditCustomTopic('');
+              }
+            }}
+            required
+          >
+            <option value="">Select Topic</option>
+            {topics.map((topic) => (
+              <option key={topic.id} value={topic.id}>
+                {topic.name}
+              </option>
+            ))}
+            <option value="custom">Create new topic</option>
+          </select>
+          {editTopic === 'custom' ? (
+            <input
+              type="text"
+              name="topic_name"
+              placeholder="New topic name"
+              value={editCustomTopic}
+              onChange={(e) => setEditCustomTopic(e.target.value)}
+              required
+            />
+          ) : null}
+          <button type="submit">Save Changes</button>
+        </form>
+      ) : (
+        <p>Select a task above to begin editing it.</p>
+      )}
     </div>
   );
 }
